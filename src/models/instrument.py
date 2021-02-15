@@ -17,6 +17,7 @@ class Instrument(models.Model):
     name = models.Attribute(required=True)
     symbol = models.Attribute(required=True)
     exchangeid = models.Attribute()
+    category = models.Attribute()
     product = models.ReferenceField('Product')
     base_currency = models.Attribute(required=True, indexed=False)
     quoted_currency = models.Attribute(required=True, indexed=False)
