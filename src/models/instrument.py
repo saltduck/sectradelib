@@ -45,6 +45,9 @@ class Instrument(models.Model):
     def size_increment(self):
         return 10**(-self.ndigits_vol)
 
+    def need_repay(self):
+        return self.category == 'spot'
+        
     def amount(self, price, volume):
         if not price:
             return 0.0
