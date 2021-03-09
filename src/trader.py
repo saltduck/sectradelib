@@ -254,7 +254,7 @@ class BaseTrader(object):
             return
         volume = abs(volume or order.opened_volume)
         if price:
-            volume = min(volume, self.available_volume(order.instrument, not order.is_long, price))
+            volume = min(volume, self.available_volume(order.instrument, not order.is_long, price) or 1e10)
             logger.debug(f"close_order: volume={volume}")
         if not price:
             local_id = self.close_market_order(order, volume)
