@@ -124,23 +124,31 @@ class BaseTrader(object):
             inst = Instrument.objects.filter(secid=instid).first()
             order = Order.objects.filter(sys_id=orderid).first()
             if not order:
+                # 订单可能已通过 update_sys_id 换号，按本地订单号查找
+                order = Order.objects.filter(local_id=local_id).first()
+            if not order:
                 logger.error(u'收到未知订单的历史成交记录, 订单号：{0}'.format(orderid))
                 return
             order.local_id = local_id
             assert order.is_open is not None, order
             if not order.sys_id:
                 order.on_new(orderid, instid, direction, price, volume, exectime)
-            self.on_trade(execid, instid, orderid, price, volume, exectime)
+            self.on_trade(execid, instid, order.sys_id, price, volume, exectime)
 
     def on_new_order(self, local_id, instid, orderid, direction, price, volume, exectime):
         with self.lock:
             # check duplicate
-            if Order.objects.filter(sys_id=orderid):
+            # 仅由 update_sys_id 预先写入单号、尚未确认的订单不算重复；空单号仍一律忽略
+            dup = Order.objects.filter(sys_id=orderid).first()
+            if dup and (dup.status != Order.OS_NONE or not orderid):
                 return
             order = Order.objects.filter(local_id=local_id).first()
             if order is None:
                 logger.warn(u'找不到本地订单号为{0}的订单'.format(local_id))
                 return False
+            if order.status != Order.OS_NONE and order.sys_id:
+                # 已按其他系统单号确认过（如 update_sys_id 换号后重发的旧单号确认），不再重置订单
+                return
             order.on_new(orderid, instid, direction, price, volume, exectime)
             logger.info(u'<策略{0}>下单: {1}{2}仓 合约={3} 数量={4} 价格={5} 订单号={6}'.format(
                     order.strategy_code,

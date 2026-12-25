@@ -163,7 +163,8 @@ class Order(models.Model):
         assert att in ('status', 'is_open', 'local_id', 'sys_id')
         pipeline = self.db.pipeline()
         # remove from old index
-        indkey = self._index_key_for_attr_val(att, getattr(self, att))
+        # 旧值取自 Redis 而不是实例缓存：实例可能已过期
+        indkey = self._index_key_for_attr_val(att, self.db.hget(self.key(), att))
         pipeline.srem(indkey, self.id)
         pipeline.srem(self.key()['_indices'], indkey)
         # add to new index
